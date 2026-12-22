@@ -6,7 +6,7 @@
  */
 
 import { IntervalTimer } from '../common/Async';
-import { IDisposable } from '../common/Lifecycle';
+import { IDisposable, toDisposable } from '../common/Lifecycle';
 
 export function getWindow(e: Node | UIEvent | undefined | null): Window {
   const candidateNode = e as Node | undefined | null;
@@ -86,82 +86,9 @@ export function getDomNodePagePosition(domNode: HTMLElement): { left: number, to
   };
 }
 
-class AnimationFrameQueueItem implements IDisposable {
-  private _canceled = false;
-
-  constructor(private readonly _runner: () => void, public priority: number) {
-  }
-
-  public dispose(): void {
-    this._canceled = true;
-  }
-
-  public execute(): void {
-    if (this._canceled) {
-      return;
-    }
-    try {
-      this._runner();
-    } catch (e) {
-      console.error(e);
-    }
-  }
-
-  public static sort(a: AnimationFrameQueueItem, b: AnimationFrameQueueItem): number {
-    return b.priority - a.priority;
-  }
-}
-
-interface IWindowAnimationFrameState {
-  next: AnimationFrameQueueItem[];
-  current: AnimationFrameQueueItem[];
-  animFrameRequested: boolean;
-  inAnimationFrameRunner: boolean;
-}
-
-const animationFrameState = new Map<Window, IWindowAnimationFrameState>();
-
-function getAnimationFrameState(targetWindow: Window): IWindowAnimationFrameState {
-  let state = animationFrameState.get(targetWindow);
-  if (!state) {
-    state = {
-      next: [],
-      current: [],
-      animFrameRequested: false,
-      inAnimationFrameRunner: false
-    };
-    animationFrameState.set(targetWindow, state);
-  }
-  return state;
-}
-
-function animationFrameRunner(targetWindow: Window): void {
-  const state = getAnimationFrameState(targetWindow);
-  state.animFrameRequested = false;
-
-  state.current = state.next;
-  state.next = [];
-
-  state.inAnimationFrameRunner = true;
-  while (state.current.length > 0) {
-    state.current.sort(AnimationFrameQueueItem.sort);
-    const top = state.current.shift()!;
-    top.execute();
-  }
-  state.inAnimationFrameRunner = false;
-}
-
-export function scheduleAtNextAnimationFrame(targetWindow: Window, runner: () => void, priority: number = 0): IDisposable {
-  const state = getAnimationFrameState(targetWindow);
-  const item = new AnimationFrameQueueItem(runner, priority);
-  state.next.push(item);
-
-  if (!state.animFrameRequested) {
-    state.animFrameRequested = true;
-    targetWindow.requestAnimationFrame(() => animationFrameRunner(targetWindow));
-  }
-
-  return item;
+export function scheduleAtNextAnimationFrame(targetWindow: Window, runner: () => void): IDisposable {
+  const handle = targetWindow.requestAnimationFrame(() => runner());
+  return toDisposable(() => targetWindow.cancelAnimationFrame(handle));
 }
 
 export class WindowIntervalTimer extends IntervalTimer {
