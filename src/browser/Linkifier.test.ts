@@ -158,12 +158,16 @@ describe('Linkifier2', () => {
     const cachingLinkifier = new TestLinkifier2(dom.window.document.createElement('div'), null!, null!, bufferService, linkProviderService) as any;
     cachingLinkifier._isMouseOut = false;
     cachingLinkifier._askForLink({ x: 1, y: 1 }, false);
+    const cachedLinkWithState = cachingLinkifier._activeProviderReplies.get(0)[0];
+    cachingLinkifier._currentLink = cachedLinkWithState;
+    cachingLinkifier._mouseDownLink = cachedLinkWithState;
     assert.equal(disposeCount, 0);
 
     cachingLinkifier.dispose();
 
     assert.equal(disposeCount, 1);
-    assert.equal(cachingLinkifier.currentLink, undefined);
+    assert.equal(cachingLinkifier._currentLink, undefined);
+    assert.equal(cachingLinkifier._mouseDownLink, undefined);
   });
 
   function linkRange(startX: number, startY: number, endX: number, endY: number): ILink {
