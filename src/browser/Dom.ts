@@ -119,7 +119,7 @@ interface IWindowAnimationFrameState {
   inAnimationFrameRunner: boolean;
 }
 
-const animationFrameState = new Map<Window, IWindowAnimationFrameState>();
+const animationFrameState = new WeakMap<Window, IWindowAnimationFrameState>();
 
 function getAnimationFrameState(targetWindow: Window): IWindowAnimationFrameState {
   let state = animationFrameState.get(targetWindow);
