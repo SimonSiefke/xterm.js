@@ -40,7 +40,10 @@ export class Linkifier extends Disposable implements ILinkifier2 {
       dispose(this._linkCacheDisposables);
       this._linkCacheDisposables.length = 0;
       this._lastMouseEvent = undefined;
+      this._currentLink = undefined;
+      this._mouseDownLink = undefined;
       // Clear out link providers as they could easily cause an embedder memory leak
+      this._activeProviderReplies?.forEach(reply => reply?.forEach(linkWithState => linkWithState.link.dispose?.()));
       this._activeProviderReplies?.clear();
     }));
     // Listen to resize to catch the case where it's resized and the cursor is out of the viewport.
